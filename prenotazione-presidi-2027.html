@@ -896,6 +896,20 @@ document.getElementById("downloadPdfBtn").addEventListener("click", () => {
   doc.save(`${nomeBase}_presidi_2027.pdf`);
 });
 
+// -------- Avviso alla chiusura della pagina --------
+// Se l'utente ha iniziato a compilare il modulo e prova a chiudere la
+// scheda/il browser, ricaricare o uscire dalla pagina senza aver inviato
+// la prenotazione, il browser chiede conferma prima di uscire.
+let prenotazioneInSospeso = false;
+form.addEventListener("input", () => { prenotazioneInSospeso = true; });
+form.addEventListener("change", () => { prenotazioneInSospeso = true; });
+window.addEventListener("beforeunload", (e) => {
+  if (!prenotazioneInSospeso) return;
+  e.preventDefault();
+  e.returnValue = ""; // necessario per Chrome/Edge
+  return "";
+});
+
 // -------- STEP 2: conferma invio (salvataggio + email con PDF) --------
 const confirmBtn = document.getElementById("confirmBtn");
 
@@ -974,6 +988,7 @@ confirmBtn.addEventListener("click", async () => {
     payload.pdf_base64 = pdfDoc.output("datauristring").split(",")[1];
 
     await postAlloScript(payload);
+    prenotazioneInSospeso = false; // inviata: si può chiudere senza avviso
 
     reviewMsg.className = "msg ok";
     reviewMsg.innerHTML = "Prenotazione inviata correttamente. Riceverai il PDF di riepilogo all'indirizzo email indicato.";
